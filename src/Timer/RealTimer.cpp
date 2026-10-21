@@ -1,36 +1,54 @@
 #include "RealTimer.h"
+#include <Arduino.h>
 
-void timerISR() {
-    // ISR semplice che imposta un flag globale
-    extern volatile bool timerFlag;
-    timerFlag = true;
+RealTimer::~RealTimer() {
+    if (timerHandle != nullptr) {
+        esp_timer_stop(timerHandle);
+        esp_timer_delete(timerHandle);
+        timerHandle = nullptr;
+    }
 }
 
-volatile bool timerFlag = false;
+void RealTimer::timerCallback(void* arg) {
+    auto* timer = static_cast<RealTimer*>(arg);
+    timer->timerFlag = true;
+}
 
 void RealTimer::setupPeriod(int periodMs) {
-    period = (unsigned long)periodMs * 1000UL;  // ms → µs
+    if (periodMs <= 0) {
+        return;
+    }
+
+    this->periodMs = periodMs;
     timerFlag = false;
 
-    Timer1.initialize(period);
-    Timer1.attachInterrupt([](){
-        timerFlag = true;
-    });
+    if (timerHandle != nullptr) {
+        esp_timer_stop(timerHandle);
+        esp_timer_delete(timerHandle);
+        timerHandle = nullptr;
+    }
+
+    esp_timer_create_args_t timerArgs = {};
+    timerArgs.callback = &RealTimer::timerCallback;
+    timerArgs.arg = this;
+    timerArgs.dispatch_method = ESP_TIMER_TASK;
+    timerArgs.name = "scheduler_timer";
+
+    ESP_ERROR_CHECK(esp_timer_create(&timerArgs, &timerHandle));
+
+    // Periodic timer: period is expressed in microseconds.
+    ESP_ERROR_CHECK(
+        esp_timer_start_periodic(
+            timerHandle,
+            static_cast<uint64_t>(periodMs) * 1000ULL
+        )
+    );
 }
 
 void RealTimer::waitForNextTick() {
-    timerFlag = false;
-
-    set_sleep_mode(SLEEP_MODE_IDLE);
-    sleep_enable();
-    noInterrupts();
-
-    if (!timerFlag) {
-        interrupts();
-        sleep_cpu();
-    } else {
-        interrupts();
+    while (!timerFlag) {
+        delay(1);
     }
 
-    sleep_disable();
+    timerFlag = false;
 }

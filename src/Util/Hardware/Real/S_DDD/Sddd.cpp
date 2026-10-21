@@ -7,29 +7,51 @@ void Sddd::init(int pin)
     digitalWrite(P_S_DDD_TRIG, LOW);
 }
 
-float Sddd::readDistance() {
-    digitalWrite(P_S_DDD_TRIG, LOW);    // Assicura che il pin TRIG sia basso
+float Sddd::readDistance()
+{
+    digitalWrite(P_S_DDD_TRIG, LOW);
     delayMicroseconds(2);
-    digitalWrite(P_S_DDD_TRIG, HIGH);   // Invia impulso ultrasonico
-    delayMicroseconds(10);              // L’impulso dura 10 µs
-    digitalWrite(P_S_DDD_TRIG, LOW);    // Ferma impulso
 
-    long duration = pulseIn(P_S_DDD_ECHO, HIGH, 30000); // misura tempo in µs
-    lastDistance = duration * 0.034 / 2;               // distanza in cm
+    digitalWrite(P_S_DDD_TRIG, HIGH);
+    delayMicroseconds(10);
+    digitalWrite(P_S_DDD_TRIG, LOW);
+
+    unsigned long duration = pulseIn(P_S_DDD_ECHO, HIGH, 8000UL);
+
+    if (duration == 0) {
+        return -1.0f;
+    }
+    lastDistance = duration * 0.0343f / 2.0f;
     return lastDistance;
 }
 
 bool Sddd::readDistanceAvarage(float &avarage, int samples)
 {
+    if (samples <= 0) {
+        return false;
+    }
+
+    float distance = readDistance();
+
+    // Ignore invalid measurements
+    if (distance < 0.0f) {
+        return false;
+    }
+
     count++;
-    totalDistance += readDistance();
-    if(count == samples){
-        avarage = totalDistance / samples;
+    totalDistance += distance;
+
+    if (count >= samples) {
+        avarage = totalDistance / count;
         lastDistance = avarage;
+
         count = 0;
-        totalDistance = 0;
+        totalDistance = 0.0f;
+
         return true;
-    } return false;
+    }
+
+    return false;
 }
 
 void Sddd::printDistanceDebug() const

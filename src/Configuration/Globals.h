@@ -1,19 +1,23 @@
 #ifndef GLOBALS
 #define GLOBALS
 
+#include <math.h>
 #include "ArduinoCompability.h"
+#include "./Util/Service/MqttService.h"
 
 /* ---- PINS FOR HARDWARE ---- */
-#define L_OK 4          // pin
-#define L_ALARM 8       // pin
-#define P_S_DDD_ECHO 13  // pin
-#define P_S_DDD_TRIG 12  // PIN
+#define L_OK 5          // pin
+#define L_ALARM 6       // pin
+#define P_S_DDD_ECHO 18  // pin
+#define P_S_DDD_TRIG 16  // PIN
+
+extern MqttService mqttService;
 
 /* ---- ENUM FOR THE STATUS ---- */
 
 typedef enum
 {
-    OK,
+    SYSTEM_OK,
     UNCONNECTED
 } ProblemState;
 
@@ -24,16 +28,24 @@ public:
 private:
     static ProblemState systemState;
     static float levelWater;
-
+    static float floorLevel;
 public:
     static void setSystemState(ProblemState newState);
     static bool matchSystemState(ProblemState state);
     static bool isNotSystemState(ProblemState state);
+    static void addLevelWater(float add);
     static ProblemState stringToSystemState(const char *stateString);
     static String systemStateToString(ProblemState state);
     static String currentSystemStateString();
     static inline void setLevelWater(float level) {
-        levelWater = level;
+        levelWater = floorLevel - level;
+
+        if (fabsf(levelWater) < 0.005f) {
+            levelWater = 0.0f;
+        }
+    }
+    static inline void setFloorLevel(float level){
+        floorLevel = level;
     }
 
     static inline float getDistanceToGround() {

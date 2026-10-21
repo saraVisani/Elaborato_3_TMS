@@ -2,16 +2,19 @@
 #define __REALTIMER__
 
 #include "Timer.h"
-#include "Util/Libraries/TimerOne/TimerOne.h"
-#include <avr/sleep.h>
+#include <esp_timer.h>
 
 class RealTimer : public Timer {
 private:
-    volatile bool flag = false;
-    unsigned long period;
+    esp_timer_handle_t timerHandle = nullptr;
+    volatile bool timerFlag = false;
+    int periodMs = 0;
+
+    static void timerCallback(void* arg);
 
 public:
     RealTimer() = default;
+    ~RealTimer();
 
     void setupPeriod(int periodMs) override;
     void waitForNextTick() override;
