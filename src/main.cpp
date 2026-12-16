@@ -20,10 +20,10 @@ void setup() {
   scheduler.init(10);
   Task* checkTask = new CheckConnection();
   checkTask->init(20);
+  scheduler.addTask(checkTask);
   Task* measureTask = new MeasureLevel();
   measureTask->init(10);
   scheduler.addTask(measureTask);
-  scheduler.addTask(checkTask);
   Task* ioTask = new InputOutput();
   ioTask->init(50);
   scheduler.addTask(ioTask);

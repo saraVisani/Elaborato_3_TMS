@@ -5,12 +5,13 @@
 static const char* WIFI_SSID = "Angelus";
 static const char* WIFI_PASSWORD = "angelus0660";
 
-static const char* MQTT_BROKER = "192.168.39.119";
+static const char* MQTT_BROKER = "192.168.48.119";
 static const int MQTT_PORT = 1883;
 static const char* MQTT_CLIENT_ID = "TMS-ESP32";
 static const char* TOPIC_LEVEL = "tank/level";
 
 MqttService::MqttService() : mqttClient(wifiClient) {
+    wifiClient.setNoDelay(true);
     mqttClient.setServer(MQTT_BROKER, MQTT_PORT);
 }
 
@@ -73,14 +74,33 @@ void MqttService::loop() {
 }
 
 bool MqttService::publishLevel(float level) {
-    if (!mqttClient.connected()) {
+    /*if (!mqttClient.connected()) {
         return false;
     }
 
     char payload[24];
     snprintf(payload, sizeof(payload), "%.2f", level);
 
-    return mqttClient.publish(TOPIC_LEVEL, payload);
+    return mqttClient.publish(TOPIC_LEVEL, payload);*/
+
+     if (!mqttClient.connected()) {
+        return false;
+    }
+
+    char payload[24];
+    snprintf(payload, sizeof(payload), "%.2f", level);
+
+    unsigned long start = micros();
+
+    bool result = mqttClient.publish(TOPIC_LEVEL, payload);
+
+    unsigned long duration = micros() - start;
+
+    Serial.print("[MQTT] Publish duration: ");
+    Serial.print(duration);
+    Serial.println(" us");
+
+    return result;
 }
 
 void MqttService::disconnect() {
